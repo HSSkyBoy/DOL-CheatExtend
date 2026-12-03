@@ -1,6 +1,6 @@
 :: CheatExtend Widgets [widget]
 
-/* ===== 主面板：作弊扩展分页（移动端优先·子分类标签页） ===== */
+/* ===== 主面板：作弊扩展分页（移动端优先·子分类标签页 + Bug防护） ===== */
 <<widget "cheats-extend">>
 	<<run CE.ensureInit()>>
 	<<if $ce_tab is undefined>><<set $ce_tab to "quick">><</if>>
@@ -39,7 +39,7 @@
 	<</switch>>
 <</widget>>
 
-/* ===== 子页 1：常用系统 + 自由言灵 ===== */
+/* ===== 子页 1：常用系统 + 自由言灵 + 诊断修复 ===== */
 <<widget "ce_tab_quick">>
 	<div class="settingsGrid">
 		<div class="settingsHeader options">系统开关与快捷</div>
@@ -53,7 +53,7 @@
 					<<set $swich to ($swich is 1 ? 0 : 1)>>
 					<<replace #cheatsShown>><<cheats-extend>><</replace>>
 				<</link>>
-				<<link [[打开随身衣柜|随身衣柜]]>><<run closeOverlay()>><</link>>
+				<<link [[打开随身衣柜|随身衣柜]]>><<run CE.prepareWardrobeReturn(); closeOverlay()>><</link>>
 			</div>
 		</div>
 
@@ -70,12 +70,16 @@
 		</div>
 
 		<div class="settingsToggleItem">
-			<span class="gold">成就锁 &amp; Debug 模式</span>
-			<div class="ce-section-desc">本模组默认不锁成就；若此前已锁定可一键解除。</div>
-			成就：<<if $feats.locked>><span class="red">已锁定</span><<else>><span class="green">可获取</span><</if>>
+			<span class="gold">成就保护 &amp; Debug 模式</span>
+			<div class="ce-section-desc">开启成就保护后，即便同时开启 Debug 也能正常触发成就。</div>
+			成就：<<if $feats?.locked and $ce_feat_bypass isnot 1>><span class="red">已锁定</span><<else>><span class="green">可获取</span><</if>>
 			| Debug：<<if $debug is 1>><span class="green">开</span><<else>><span class="red">关</span><</if>>
 			<div class="ce-btn-row">
-				<<link "一键解锁成就">>
+				<<link "切换成就保护">>
+					<<set $ce_feat_bypass to ($ce_feat_bypass is 0 ? 1 : 0)>>
+					<<replace #cheatsShown>><<cheats-extend>><</replace>>
+				<</link>>
+				<<link "彻底清除锁定标记">>
 					<<run CE.unlockFeats()>>
 					<<replace #cheatsShown>><<cheats-extend>><</replace>>
 				<</link>>
@@ -88,11 +92,11 @@
 
 		<div class="settingsToggleItem">
 			<span class="gold">金钱与贝利房租</span>
-			<div class="ce-section-desc">当前：<<printmoney $money>> | 房租：<<printmoney $rentmoney>>（剩 $renttime 天）</div>
+			<div class="ce-section-desc">当前：<<printmoney `$money ?? 0`>> | 房租：<<printmoney `$rentmoney ?? 0`>>（剩 <<print ($renttime ?? 0)>> 天）</div>
 			<div class="ce-btn-row">
-				<<link "+£100">><<set $money += 10000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-				<<link "+£1,000">><<set $money += 100000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-				<<link "+£11,451">><<set $money += 1145140>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+				<<link "+£100">><<set $money to ($money or 0) + 10000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+				<<link "+£1,000">><<set $money to ($money or 0) + 100000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+				<<link "+£11,451">><<set $money to ($money or 0) + 1145140>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link "免除房租">><<run CE.clearBaileyRent()>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link "延期+7天">><<run CE.delayBaileyRent(7)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link [[喊贝利收租|Bedroom Bailey]]>><<run closeOverlay()>><</link>>
@@ -130,6 +134,38 @@
 			<</if>>
 			<<if $ce_saved_spell>>
 				<span class="teal">已保存：</span><code>$ce_saved_spell</code>
+			<</if>>
+		</div>
+	</div>
+
+	<hr>
+
+	<div class="settingsGrid">
+		<div class="settingsHeader options">Bug 防护 · 诊断与修复</div>
+		<div class="settingsToggleItemWide">
+			<<set _cePatchRep to CE.getPatchReport()>>
+			<div class="ce-section-desc">
+				补丁注入状态：
+				<<if _cePatchRep.total gt 0 and _cePatchRep.ok is _cePatchRep.total>>
+					<span class="green"><<print _cePatchRep.ok>> / <<print _cePatchRep.total>> 全部正常</span>
+				<<else>>
+					<span class="red"><<print _cePatchRep.ok>> / <<print _cePatchRep.total>>（未命中：<<print (_cePatchRep.failed || []).join(", ")>>）</span>
+				<</if>>
+				<br>
+				自动防护：NaN/旧存档数值自愈（开启） | 衣柜千件循环上限扩展（<<print (Config?.macros?.maxLoopIterations ?? 1000)>>） | 成就保护（<<if $ce_feat_bypass is 1>>开启<<else>>关闭<</if>>）
+			</div>
+			<div class="ce-btn-row">
+				<<link "一键扫描修复异常变量">>
+					<<run CE.repairAllVars()>>
+					<<replace #cheatsShown>><<cheats-extend>><</replace>>
+				<</link>>
+				<<link "重置作弊扩展全部开关">>
+					<<run CE.resetExtendConfig()>>
+					<<replace #cheatsShown>><<cheats-extend>><</replace>>
+				<</link>>
+			</div>
+			<<if $ce_diag_msg>>
+				<span class="teal">诊断结果：</span>$ce_diag_msg
 			<</if>>
 		</div>
 	</div>
@@ -290,11 +326,11 @@
 			<span class="gold">农场与食材黑科技</span>
 			<div class="ce-section-desc">适配新版 <code>foodstuff</code> 与 <code>plots</code> 系统。</div>
 			<div class="ce-btn-row">
-				<<link "解锁全种子">><<run unlockAllSeeds()>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+				<<link "解锁全种子">><<if typeof unlockAllSeeds is "function">><<run unlockAllSeeds()>><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link "作物瞬间成熟">><<run CE.instaGrowAllPlots()>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link "全食材 +50">><<run CE.addAllFoodstuff(50)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link "一键清理农田">><<if $farm>><<set $farm.clearing to 0>><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-				<<link "堆肥 +5">><<if $fertiliser>><<set $fertiliser.current += 5>><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+				<<link "堆肥 +5">><<if $fertiliser>><<set $fertiliser.current to ($fertiliser.current or 0) + 5>><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 			</div>
 		</div>
 
@@ -334,7 +370,7 @@
 			<span class="gold">在家学习 &amp; 技能拉满</span>
 			<div class="ce-section-desc">
 				在家学习：<<if $study_hard is 1>><span class="green">启用</span><<else>><span class="red">禁用</span><</if>><br>
-				科 $science_exam / 数 $maths_exam / 语 $english_exam / 史 $history_exam
+				科 <<print ($science_exam ?? 0)>> / 数 <<print ($maths_exam ?? 0)>> / 语 <<print ($english_exam ?? 0)>> / 史 <<print ($history_exam ?? 0)>>
 			</div>
 			<div class="ce-btn-row">
 				<<link "切换在家学习">>
@@ -353,7 +389,7 @@
 		<div class="settingsToggleItem">
 			<span class="gold">可调节衣柜容量</span>
 			<div class="ce-section-desc">
-				当前主衣柜：<b>$wardrobe.space</b>（默认 <<print CE.getDefaultWardrobeSpace()>>）<br>
+				当前主衣柜：<b><<print ($wardrobe?.space ?? 20)>></b>（默认 <<print CE.getDefaultWardrobeSpace()>>）<br>
 				锁定：<<if $bigest_wardrobe_swich is 1>><span class="green">开</span><<else>><span class="red">关</span><</if>>
 				| 全地点同步：<<if $ce_wardrobe_all isnot 0>><span class="green">是</span><<else>><span class="red">仅主衣柜</span><</if>>
 			</div>
@@ -379,7 +415,7 @@
 			<span class="gold">大量挤🥛模式 &amp; 🥛量调节</span>
 			<div class="ce-section-desc">
 				大量挤奶：<<if $milk_releasedswich is 1>><span class="green">启用 (+$milk_releasedFIX_MIN~$milk_releasedFIX_MAX)</span><<else>><span class="red">禁用</span><</if>><br>
-				存量 $milk_amount / 容量 $milk_volume / 上限 $milk_max mL
+				存量 <<print ($milk_amount ?? 0)>> / 容量 <<print ($milk_volume ?? 0)>> / 上限 <<print ($milk_max ?? 3000)>> mL
 			</div>
 			<div class="ce-btn-row">
 				<<link "切换开关">>
@@ -387,7 +423,7 @@
 					<<if $milk_releasedswich is 0>><<set $milk_releasedFIX to 0>><</if>>
 					<<replace #cheatsShown>><<cheats-extend>><</replace>>
 				<</link>>
-				<<link "🥛量+5000">><<set $milk_volume to Math.max($milk_volume, 5000), $milk_amount to Math.min($milk_volume, ($milk_amount or 0) + 5000)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+				<<link "🥛量+5000">><<set $milk_volume to Math.max($milk_volume or 30, 5000), $milk_amount to Math.min($milk_volume, ($milk_amount or 0) + 5000)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link "上限10000">><<set $milk_max to 10000, $milk_volume to 10000, $milk_amount to 10000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link "上限60000">><<set $milk_max to 60000, $milk_volume to 60000, $milk_amount to 60000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 			</div>
@@ -418,7 +454,7 @@
 				<</listbox>>
 				<<link "刷新">><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 			</div>
-			<<set _cnpc to C.npc[$ce_selected_npc]>>
+			<<set _cnpc to (typeof C !== "undefined" && C.npc) ? C.npc[$ce_selected_npc] : undefined>>
 			<<if _cnpc>>
 				<div class="ce-section-desc">
 					<b><<print CE.npcLabel($ce_selected_npc)>></b>：
@@ -435,7 +471,8 @@
 					<<link "支配+50">><<run CE.adjustNpc($ce_selected_npc, "dom", 50, -100, 100)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "支配-50">><<run CE.adjustNpc($ce_selected_npc, "dom", -50, -100, 100)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "原地与TA开干">>
-						<<run closeOverlay()>>
+						<<run CE.prepareOrgyReturn(); closeOverlay()>>
+						<<if $combat is 1>><<endcombat>><</if>>
 						<<npc $ce_selected_npc -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>>
 						<<goto "Temple Confess Self Sex">>
 					<</link>>
@@ -455,17 +492,17 @@
 					<<link "状态全恢复">><<run CE.fullRestore()>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "烘干衣服">><<run CE.dryClothes()>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "衣服耐久+1000">><<run CE.reinforceClothes(1000)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "立马高潮">><<set $semen_amount to $semen_volume, $semen_volume += 1000, $arousal to 10000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "喷雾+1">><<set $spray += 1>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "喷雾上限+1">><<set $spraymax += 1>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "喷雾补满">><<set $spray to $spraymax>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "立马高潮">><<set $semen_amount to ($semen_volume or 0), $semen_volume to ($semen_volume or 0) + 1000, $arousal to 10000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "喷雾+1">><<set $spray to ($spray or 0) + 1>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "喷雾上限+1">><<set $spraymax to ($spraymax or 0) + 1>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "喷雾补满">><<set $spray to ($spraymax or 0)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "白一点">><<run CE.adjustTan(-10)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "晒黑点">><<run CE.adjustTan(10)>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				</div>
 				<div class="ce-group-label">特质 · 属性 · 净化</div>
 				<div class="ce-btn-row">
 					<<link "恢复全童真">><<run CE.restoreAllVirginity()>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "神殿贞洁誓言">><<set $player.virginity.temple to true>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "神殿贞洁誓言">><<if $player?.virginity>><<set $player.virginity.temple to true>><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "去催眠暗示">><<unset $hypnosis>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "去催眠特质">><<if $hypnosis_traits>><<unset $hypnosis_traits.scream>><<unset $hypnosis_traits.cover>><<unset $hypnosis_traits.deviancy>><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "清扶她声望">><<if $schoolrep>><<set $schoolrep.herm to 0>><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
@@ -473,20 +510,20 @@
 					<<link "诡术满">><<set $skulduggery to 1000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "施虐满">><<set $sadism to 1000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "受虐满">><<set $masochism to 1000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "吃媚药">><<set $drugged += 1000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "吃媚药">><<set $drugged to ($drugged or 0) + 1000>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				</div>
 				<div class="ce-group-label">剧情 · NPC 状态 · 特殊事件</div>
 				<div class="ce-btn-row">
-					<<link "成人店开店">><<set $adultshopprogress += 22, $adultshopunlocked to true>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "成人店开店">><<set $adultshopprogress to ($adultshopprogress or 0) + 22, $adultshopunlocked to true>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "校长室密码">><<set $headpasswordknown to 1>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "艾弗里约会">><<set $averydate to 1>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "清罗宾存款">><<set $robinmoney to 0>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "悉尼欲望满">><<set C.npc.Sydney.lust to 100>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "悉尼欲望清">><<set C.npc.Sydney.lust to 0>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "送走凯拉尔">><<set C.npc.Kylar.state to "prison">><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "捞回凯拉尔">><<set C.npc.Kylar.state to "active">><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "送走惠特尼">><<set C.npc.Whitney.state to "dungeon">><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-					<<link "捞回惠特尼">><<set C.npc.Whitney.state to "rescued">><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "悉尼欲望满">><<if C?.npc?.Sydney>><<set C.npc.Sydney.lust to 100>><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "悉尼欲望清">><<if C?.npc?.Sydney>><<set C.npc.Sydney.lust to 0>><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "送走凯拉尔">><<if C?.npc?.Kylar>><<set C.npc.Kylar.state to "prison">><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "捞回凯拉尔">><<if C?.npc?.Kylar>><<set C.npc.Kylar.state to "active">><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "送走惠特尼">><<if C?.npc?.Whitney>><<set C.npc.Whitney.state to "dungeon">><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+					<<link "捞回惠特尼">><<if C?.npc?.Whitney>><<set C.npc.Whitney.state to "rescued">><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "去斯德-伊甸">><<unset $syndromeeden>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "去斯德-凯拉尔">><<unset $syndromekylar>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 					<<link "去斯德-狼群">><<unset $syndromewolves>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
@@ -502,7 +539,7 @@
 	<hr>
 
 	<div class="settingsGrid">
-		<div class="settingsHeader options">转化与原地开干（群P）</div>
+		<div class="settingsHeader options">转化与原地开干（群P · 结束后自动返回原场景）</div>
 
 		<div class="settingsToggleItem">
 			<span class="gold">动物转化</span>
@@ -512,57 +549,57 @@
 				<<link "鸟化+翅膀">><<set $harpy to 6, $birdFly to 1>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link "狼化">><<set $wolfgirl to 6>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 				<<link "狐化">><<set $fox to 6>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
-				<<link "长獠牙">><<set $transformationParts.traits.fangs to "default">><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
+				<<link "长獠牙">><<if $transformationParts?.traits>><<set $transformationParts.traits.fangs to "default">><</if>><<replace #cheatsShown>><<cheats-extend>><</replace>><</link>>
 			</div>
 			<span class="gold">世扩转化（需世界扩展 Mod）</span>
 			<div class="ce-btn-row">
-				<<link "幽灵">><<if $transformationParts.ghost>><<set $skinColor.naturalreset to $skinColor.natural, $skinColor.natural to "ghostly", $transformationParts.ghost.eyes to "default", $transformationParts.ghost.hitodama to "default", $haircolourreset to $haircolour, $haircolour to "jetblack", $hairfringecolourreset to $hairfringecolour, $hairfringecolour to "jetblack", $options.lightGlow to 1, $ghost to 1>><</if>><</link>>
-				<<link "雪女">><<if $transformationParts.ghost>><<set $skinColor.natural to "ice", $transformationParts.ghost.hitodama to "disabled", $transformationParts.ghost.mist to "default", $haircolour to "snowblue", $hairfringecolour to "snowwhite", $options.lightGlow to 1, $ghost to 2>><</if>><</link>>
-				<<link "绿史莱姆">><<if $transformationParts.slime>><<set $skinColor.naturalreset to $skinColor.natural, $skinColor.natural to "slimy", $transformationParts.slime.bubble to "default", $transformationParts.slime.stream to "default", $transformationParts.slime.core to "default", $haircolourreset to $haircolour, $haircolour to "slimegreen", $hairfringecolourreset to $hairfringecolour, $hairfringecolour to "slimegreen", $slime to 1>><</if>><</link>>
-				<<link "去幽灵">><<if $transformationParts.ghost>><<set $ghost to 0, $options.lightGlow to 0.1, $transformationParts.ghost.eyes to "disabled", $transformationParts.ghost.hitodama to "disabled", $transformationParts.ghost.mist to "disabled">><<if $skinColor.naturalreset>><<set $skinColor.natural to $skinColor.naturalreset>><</if>><<if $haircolourreset>><<set $haircolour to $haircolourreset>><</if>><<if $hairfringecolourreset>><<set $hairfringecolour to $hairfringecolourreset>><</if>><</if>><</link>>
-				<<link "去史莱姆">><<if $transformationParts.slime>><<set $slime to 0, $transformationParts.slime.bubble to "disabled", $transformationParts.slime.stream to "disabled", $transformationParts.slime.core to "disabled", $onemoreslime to 1>><<if $skinColor.naturalreset>><<set $skinColor.natural to $skinColor.naturalreset>><</if>><<if $haircolourreset>><<set $haircolour to $haircolourreset>><</if>><<if $hairfringecolourreset>><<set $hairfringecolour to $hairfringecolourreset>><</if>><</if>><</link>>
+				<<link "幽灵">><<if $transformationParts?.ghost>><<set $skinColor.naturalreset to $skinColor.natural, $skinColor.natural to "ghostly", $transformationParts.ghost.eyes to "default", $transformationParts.ghost.hitodama to "default", $haircolourreset to $haircolour, $haircolour to "jetblack", $hairfringecolourreset to $hairfringecolour, $hairfringecolour to "jetblack", $options.lightGlow to 1, $ghost to 1>><</if>><</link>>
+				<<link "雪女">><<if $transformationParts?.ghost>><<set $skinColor.natural to "ice", $transformationParts.ghost.hitodama to "disabled", $transformationParts.ghost.mist to "default", $haircolour to "snowblue", $hairfringecolour to "snowwhite", $options.lightGlow to 1, $ghost to 2>><</if>><</link>>
+				<<link "绿史莱姆">><<if $transformationParts?.slime>><<set $skinColor.naturalreset to $skinColor.natural, $skinColor.natural to "slimy", $transformationParts.slime.bubble to "default", $transformationParts.slime.stream to "default", $transformationParts.slime.core to "default", $haircolourreset to $haircolour, $haircolour to "slimegreen", $hairfringecolourreset to $hairfringecolour, $hairfringecolour to "slimegreen", $slime to 1>><</if>><</link>>
+				<<link "去幽灵">><<if $transformationParts?.ghost>><<set $ghost to 0, $options.lightGlow to 0.1, $transformationParts.ghost.eyes to "disabled", $transformationParts.ghost.hitodama to "disabled", $transformationParts.ghost.mist to "disabled">><<if $skinColor?.naturalreset>><<set $skinColor.natural to $skinColor.naturalreset>><</if>><<if $haircolourreset>><<set $haircolour to $haircolourreset>><</if>><<if $hairfringecolourreset>><<set $hairfringecolour to $hairfringecolourreset>><</if>><</if>><</link>>
+				<<link "去史莱姆">><<if $transformationParts?.slime>><<set $slime to 0, $transformationParts.slime.bubble to "disabled", $transformationParts.slime.stream to "disabled", $transformationParts.slime.core to "disabled", $onemoreslime to 1>><<if $skinColor?.naturalreset>><<set $skinColor.natural to $skinColor.naturalreset>><</if>><<if $haircolourreset>><<set $haircolour to $haircolourreset>><</if>><<if $hairfringecolourreset>><<set $hairfringecolour to $hairfringecolourreset>><</if>><</if>><</link>>
 			</div>
 		</div>
 
 		<div class="settingsToggleItem">
 			<span class="gold">原地开干（群P组合）</span>
 			<div class="ce-btn-row">
-				<<link [[都是我的翅膀|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc Sydney -1>><<npc Robin -1>><<npc Kylar -1>><<npc Alex -1>><<npc Whitney -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
-				<<link [[上阵父子兵|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc Sydney -1>><<npc Sirris -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
-				<<link [[为人师表|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc Leighton -1>><<npc Sirris -1>><<npc Mason -1>><<npc Doren -1>><<npc Winter -1>><<npc River -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
-				<<link [[天使同行|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc Sydney -1>><<npc Jordan -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
-				<<link [[黑恶势力|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc Bailey -1>><<npc Leighton -1>><<npc Remy -1>><<npc Quinn -1>><<npc Harper -1>><<npc Briar -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
-				<<link [[针锋相对|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc Briar -1>><<npc Darryl -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
-				<<link [[美丽传说|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc Gwylan -1>><<npc Darryl -1>><<npc Sam -1>><<npc Charlie -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
-				<<link [[罪恶双星|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc Wren -1>><<npc Landry -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
-				<<link [[五禽戏(5哈比)|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc 'Great Hawk' -1>><<npc 'Great Hawk' -1>><<npc 'Great Hawk' -1>><<npc 'Great Hawk' -1>><<npc 'Great Hawk' -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
-				<<link [[生物多样性|Temple Confess Self Sex]]>><<run closeOverlay()>><<npc Eden -1>><<npc 'Black Wolf' -1>><<npc 'Great Hawk' -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[都是我的翅膀|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc Sydney -1>><<npc Robin -1>><<npc Kylar -1>><<npc Alex -1>><<npc Whitney -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[上阵父子兵|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc Sydney -1>><<npc Sirris -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[为人师表|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc Leighton -1>><<npc Sirris -1>><<npc Mason -1>><<npc Doren -1>><<npc Winter -1>><<npc River -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[天使同行|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc Sydney -1>><<npc Jordan -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[黑恶势力|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc Bailey -1>><<npc Leighton -1>><<npc Remy -1>><<npc Quinn -1>><<npc Harper -1>><<npc Briar -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[针锋相对|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc Briar -1>><<npc Darryl -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[美丽传说|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc Gwylan -1>><<npc Darryl -1>><<npc Sam -1>><<npc Charlie -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[罪恶双星|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc Wren -1>><<npc Landry -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[五禽戏(5哈比)|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc 'Great Hawk' -1>><<npc 'Great Hawk' -1>><<npc 'Great Hawk' -1>><<npc 'Great Hawk' -1>><<npc 'Great Hawk' -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
+				<<link [[生物多样性|Temple Confess Self Sex]]>><<run CE.prepareOrgyReturn(); closeOverlay()>><<if $combat is 1>><<endcombat>><</if>><<npc Eden -1>><<npc 'Black Wolf' -1>><<npc 'Great Hawk' -1>><<set $sexstart to 0>><<consensual>><<set $consensual to 1>><<neutral 1>><<maninit>><</link>>
 			</div>
 		</div>
 	</div>
 <</widget>>
 
-/* ===== 侧边栏快捷栏（作弊按钮正下方，双列触控网格） ===== */
+/* ===== 侧边栏快捷栏（作弊扩展按钮正下方，双列触控网格） ===== */
 <<widget "ce_sidebar_quick">>
 	<<if $swich is 1 and $passage isnot "Start" and $passage isnot "Start2">>
 		<div class="ce-sidebar-box">
 			<div class="ce-sidebar-title">快捷功能</div>
 			<div class="ce-sidebar-grid">
-				<<link [[+£11451|$passage]]>><<set $money += 1145140>><</link>>
+				<<link [[+£11451|$passage]]>><<set $money to ($money or 0) + 1145140>><</link>>
 				<<link [[状态恢复|$passage]]>><<run CE.fullRestore()>><</link>>
-				<<link [[喷雾补满|$passage]]>><<set $spray to $spraymax>><</link>>
-				<<link [[持久+180|$passage]]>><<set $enemyarousalmax += 180>><</link>>
-				<<link [[立马高潮|$passage]]>><<set $semen_amount to $semen_volume, $semen_volume += 5000, $arousal to 15000>><</link>>
+				<<link [[喷雾补满|$passage]]>><<set $spray to ($spraymax or 0)>><</link>>
+				<<link [[持久+180|$passage]]>><<set $enemyarousalmax to ($enemyarousalmax or 500) + 180>><</link>>
+				<<link [[立马高潮|$passage]]>><<set $semen_amount to ($semen_volume or 0), $semen_volume to ($semen_volume or 0) + 5000, $arousal to 15000>><</link>>
 				<<if $ce_saved_spell>>
 					<<link [[执行言灵|$passage]]>><<run CE.runSpell($ce_saved_spell)>><</link>>
 				<</if>>
 			</div>
 			<div class="ce-sidebar-title">快捷传送</div>
 			<div class="ce-sidebar-grid">
-				<<link [[卧室|Bedroom]]>><<cheats-teleport-function>><</link>>
-				<<link [[随身衣柜|随身衣柜]]>><</link>>
-				<<link [[狼窝|Wolf Cave]]>><<cheats-teleport-function>><</link>>
-				<<link [[农田|Farmland]]>><<cheats-teleport-function>><</link>>
+				<<link [[卧室|Bedroom]]>><<if $combat is 1>><<endcombat>><<clotheson>><</if>><<run CE.safeTeleportCleanup()>><<cheats-teleport-function>><</link>>
+				<<link [[随身衣柜|随身衣柜]]>><<run CE.prepareWardrobeReturn()>><</link>>
+				<<link [[狼窝|Wolf Cave]]>><<if $combat is 1>><<endcombat>><<clotheson>><</if>><<run CE.safeTeleportCleanup()>><<cheats-teleport-function>><</link>>
+				<<link [[农田|Farmland]]>><<if $combat is 1>><<endcombat>><<clotheson>><</if>><<run CE.safeTeleportCleanup()>><<cheats-teleport-function>><</link>>
 			</div>
 		</div>
 	<</if>>
@@ -571,7 +608,7 @@
 /* ===== 扩展传送点（注入到 cheats-teleport） ===== */
 <<widget "ce_teleport_extra">>
 	<<bedroomicon>><<link [[孤儿院卧室|Bedroom]]>><<cheats-teleport-function>><</link>><br>
-	<<wardrobeicon>><<link [[随身衣柜|随身衣柜]]>><</link>><br>
+	<<wardrobeicon>><<link [[随身衣柜|随身衣柜]]>><<run CE.prepareWardrobeReturn()>><</link>><br>
 	<<wolfcaveicon>><<link [[狼窝|Wolf Cave]]>><<cheats-teleport-function>><</link>><br>
 	<<parkicon>><<link [[公园|Park]]>><<cheats-teleport-function>><</link>><br>
 	<<oxfordicon>><<link [[学校图书馆|School Library]]>><<cheats-teleport-function>><</link>><br>
@@ -612,22 +649,24 @@
 <<widget "ce_csd_hp">>
 	<<if $HP_AP_display_swich is 1>>
 		<div class="ce-csd-bar">
-			<<if $enemyhealth gte $enemyhealthmax>>
-				<span class="red">HP: <<= Math.round($enemyhealth)>>/$enemyhealthmax</span>
-			<<elseif $enemyhealth gte ($enemyhealthmax / 5) * 4>>
-				<span class="pink">HP: <<= Math.round($enemyhealth)>>/$enemyhealthmax</span>
-			<<elseif $enemyhealth gte ($enemyhealthmax / 5) * 3>>
-				<span class="purple">HP: <<= Math.round($enemyhealth)>>/$enemyhealthmax</span>
-			<<elseif $enemyhealth gte ($enemyhealthmax / 5) * 2>>
-				<span class="blue">HP: <<= Math.round($enemyhealth)>>/$enemyhealthmax</span>
-			<<elseif $enemyhealth gte ($enemyhealthmax / 5) * 1>>
-				<span class="lblue">HP: <<= Math.round($enemyhealth)>>/$enemyhealthmax</span>
-			<<elseif $enemyhealth gt 0>>
-				<span class="teal">HP: <<= Math.round($enemyhealth)>>/$enemyhealthmax</span>
+			<<set _ceMaxHp to Math.max(1, Number($enemyhealthmax) || 1)>>
+			<<set _ceHp to Number($enemyhealth) || 0>>
+			<<if _ceHp gte _ceMaxHp>>
+				<span class="red">HP: <<= Math.round(_ceHp)>>/_ceMaxHp</span>
+			<<elseif _ceHp gte (_ceMaxHp / 5) * 4>>
+				<span class="pink">HP: <<= Math.round(_ceHp)>>/_ceMaxHp</span>
+			<<elseif _ceHp gte (_ceMaxHp / 5) * 3>>
+				<span class="purple">HP: <<= Math.round(_ceHp)>>/_ceMaxHp</span>
+			<<elseif _ceHp gte (_ceMaxHp / 5) * 2>>
+				<span class="blue">HP: <<= Math.round(_ceHp)>>/_ceMaxHp</span>
+			<<elseif _ceHp gte (_ceMaxHp / 5) * 1>>
+				<span class="lblue">HP: <<= Math.round(_ceHp)>>/_ceMaxHp</span>
+			<<elseif _ceHp gt 0>>
+				<span class="teal">HP: <<= Math.round(_ceHp)>>/_ceMaxHp</span>
 			<<else>>
-				<span class="green">HP: <<= Math.round($enemyhealth)>>/$enemyhealthmax</span>
+				<span class="green">HP: <<= Math.round(_ceHp)>>/_ceMaxHp</span>
 			<</if>>
-			<<if $enemynomax gt 1>>
+			<<if $enemynomax gt 1 and $NPCList>>
 				| <span class="yellow">
 				<<for _cei to 0; _cei lt $enemynomax; _cei++>>
 					<<if $NPCList[_cei]>>
@@ -644,34 +683,34 @@
 <<widget "ce_csd_ap">>
 	<<if $HP_AP_display_swich is 1>>
 		<div class="ce-csd-bar">
-			<span class="pink">AP: <<= Math.round($enemyarousal)>> / <<= Math.round($enemyarousalmax)>></span>
+			<span class="pink">AP: <<= Math.round(Number($enemyarousal) || 0)>> / <<= Math.round(Number($enemyarousalmax) || 0)>></span>
 		</div>
 		<br>
 	<</if>>
 <</widget>>
 
-/* ===== 数值钩子：黑心商店 / 跳舞 / 寻欢洞 / 大量挤奶 ===== */
+/* ===== 数值钩子：黑心商店 / 跳舞 / 寻欢洞 / 大量挤奶（均含 NaN 安全限幅） ===== */
 <<widget "ce_stall_hook">>
 	<<if $black_storeswich is 1>>
 		<<set _ceMin to Math.max(1, Math.floor(CE.toNum($black_store_FIX_MIN, 11)))>>
 		<<set _ceMax to Math.max(_ceMin, Math.floor(CE.toNum($black_store_FIX_MAX, 30)))>>
 		<<set $stall_amount to random(_ceMin, _ceMax)>>
-		<<if $foodstuff[$stall_foodstuff] and $stall_amount gte $foodstuff[$stall_foodstuff].amount>>
+		<<if $foodstuff?.[$stall_foodstuff] and $stall_amount gte $foodstuff[$stall_foodstuff].amount>>
 			<<set $stall_amount to clone($foodstuff[$stall_foodstuff].amount)>>
 		<</if>>
-		<<set $stall_cost to Math.round($stall_cost * Math.max(0.1, CE.toNum($stall_cost_FIX, 1)))>>
+		<<set $stall_cost to Math.round((Number($stall_cost) || 0) * Math.max(0.1, CE.toNum($stall_cost_FIX, 1)))>>
 	<</if>>
 <</widget>>
 
 <<widget "ce_dance_hook">>
 	<<if $dance_reward_swich is 1>>
-		<<set $dancetip to $dancetip * Math.max(1, CE.toNum($dancetip_FIX, 1))>>
+		<<set $dancetip to (Number($dancetip) || 0) * Math.max(1, CE.toNum($dancetip_FIX, 1))>>
 	<</if>>
 <</widget>>
 
 <<widget "ce_gloryhole_hook">>
 	<<if $brothel_basement_swich is 1>>
-		<<set $brothel_basement_price to Math.round($brothel_basement_price * Math.max(1, CE.toNum($brothel_basement_price_FIX, 1)))>>
+		<<set $brothel_basement_price to Math.round((Number($brothel_basement_price) || 0) * Math.max(1, CE.toNum($brothel_basement_price_FIX, 1)))>>
 	<</if>>
 <</widget>>
 
@@ -680,6 +719,6 @@
 		<<set _ceMilkMin to Math.max(0, Math.floor(CE.toNum($milk_releasedFIX_MIN, 0)))>>
 		<<set _ceMilkMax to Math.max(_ceMilkMin, Math.floor(CE.toNum($milk_releasedFIX_MAX, 0)))>>
 		<<set $milk_releasedFIX to random(_ceMilkMin, _ceMilkMax)>>
-		<<set _milk_released += $milk_releasedFIX>>
+		<<set _milk_released to (Number(_milk_released) || 0) + $milk_releasedFIX>>
 	<</if>>
 <</widget>>

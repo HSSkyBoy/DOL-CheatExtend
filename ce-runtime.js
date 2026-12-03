@@ -1,4 +1,4 @@
-/* DOL 作弊扩展 2.0 - 运行时辅助库 (scriptFileList) */
+/* DOL 作弊扩展 2.0 - 运行时辅助与 Bug 防护库 (scriptFileList) */
 (function () {
 	"use strict";
 
@@ -38,44 +38,250 @@
 		Zephyr: "泽菲尔",
 	};
 
+	const CORE_NUMERIC_DEFAULTS = {
+		pain: 0,
+		arousal: 0,
+		tiredness: 0,
+		stress: 0,
+		trauma: 0,
+		control: 1000,
+		money: 0,
+		milk_amount: 0,
+		milk_volume: 30,
+		milk_max: 3000,
+	};
+
 	function getV() {
 		return typeof V !== "undefined" ? V : window.SugarCube && window.SugarCube.State && window.SugarCube.State.variables;
+	}
+
+	function sanitizeNum(val, fallback, minVal, maxVal, asInt) {
+		const n = Number(val);
+		if (!Number.isFinite(n)) return fallback;
+		let out = asInt ? Math.floor(n) : n;
+		if (typeof minVal === "number") out = Math.max(minVal, out);
+		if (typeof maxVal === "number") out = Math.min(maxVal, out);
+		return out;
+	}
+
+	function passageExists(name) {
+		if (!name || typeof name !== "string") return false;
+		try {
+			if (typeof Story !== "undefined" && typeof Story.has === "function") return Story.has(name);
+			if (window.SugarCube && window.SugarCube.Story && typeof window.SugarCube.Story.has === "function") {
+				return window.SugarCube.Story.has(name);
+			}
+		} catch (e) {}
+		return true;
 	}
 
 	const CE = {
 		version: "2.0.0",
 
-		ensureInit() {
-			const vars = getV();
-			if (!vars) return;
-			if (vars.swich === undefined) vars.swich = 0;
-			if (vars.HP_AP_display_swich === undefined) vars.HP_AP_display_swich = 0;
-			if (vars.damage === undefined || isNaN(Number(vars.damage))) vars.damage = 1;
-			if (vars.painfix === undefined || isNaN(Number(vars.painfix))) vars.painfix = 1;
-			if (vars.painfixset === undefined || isNaN(Number(vars.painfixset))) vars.painfixset = Math.round((1 - vars.painfix) * 100);
-			if (vars.black_storeswich === undefined) vars.black_storeswich = 0;
-			if (vars.black_store_FIX_MIN === undefined) vars.black_store_FIX_MIN = 11;
-			if (vars.black_store_FIX_MAX === undefined) vars.black_store_FIX_MAX = 30;
-			if (vars.stall_cost_FIX === undefined) vars.stall_cost_FIX = 1;
-			if (vars.dance_reward_swich === undefined) vars.dance_reward_swich = 0;
-			if (vars.dancetip_FIX === undefined) vars.dancetip_FIX = 1;
-			if (vars.brothel_basement_swich === undefined) vars.brothel_basement_swich = 0;
-			if (vars.brothel_basement_price_FIX === undefined) vars.brothel_basement_price_FIX = 1;
-			if (vars.study_hard === undefined) vars.study_hard = 0;
-			if (vars.bigest_wardrobe_swich === undefined) vars.bigest_wardrobe_swich = 0;
-			if (vars.bigest_wardrobe_fix === undefined) vars.bigest_wardrobe_fix = (vars.wardrobe && vars.wardrobe.space) || 40;
-			if (vars.milk_releasedswich === undefined) vars.milk_releasedswich = 0;
-			if (vars.milk_releasedFIX === undefined) vars.milk_releasedFIX = 0;
-			if (vars.milk_releasedFIX_MIN === undefined) vars.milk_releasedFIX_MIN = 0;
-			if (vars.milk_releasedFIX_MAX === undefined) vars.milk_releasedFIX_MAX = 0;
-			if (vars.ce_fishing_easy === undefined) vars.ce_fishing_easy = 0;
-			if (vars.ce_wardrobe_all === undefined) vars.ce_wardrobe_all = 1;
-			if (vars.ce_last_spell_msg === undefined) vars.ce_last_spell_msg = "";
-		},
-
 		toNum(val, fallback) {
 			const n = Number(val);
 			return Number.isFinite(n) ? n : fallback;
+		},
+
+		/* 每次切换段落与初始化时自动校验并清理异常变量，防止 NaN / undefined 爆红 */
+		sanitizeVars() {
+			const vars = getV();
+			if (!vars) return 0;
+			let fixed = 0;
+
+			const setIfBad = (key, def, minV, maxV, asInt) => {
+				const cur = vars[key];
+				const next = sanitizeNum(cur, def, minV, maxV, asInt);
+				if (cur !== next || (typeof cur === "number" && Number.isNaN(cur))) {
+					vars[key] = next;
+					if (cur !== undefined) fixed++;
+				}
+			};
+
+			const setToggle = (key, def) => {
+				if (vars[key] !== 0 && vars[key] !== 1) {
+					if (vars[key] !== undefined) fixed++;
+					vars[key] = def;
+				}
+			};
+
+			setToggle("swich", 0);
+			setToggle("HP_AP_display_swich", 0);
+			setToggle("black_storeswich", 0);
+			setToggle("dance_reward_swich", 0);
+			setToggle("brothel_basement_swich", 0);
+			setToggle("study_hard", 0);
+			setToggle("bigest_wardrobe_swich", 0);
+			setToggle("milk_releasedswich", 0);
+			setToggle("ce_fishing_easy", 0);
+			setToggle("ce_wardrobe_all", 1);
+			setToggle("ce_feat_bypass", 1);
+
+			setIfBad("damage", 1, 0, 100000, false);
+			setIfBad("painfix", 1, 0, 10, false);
+			const expectedPainSet = Math.round((1 - Math.min(1, vars.painfix)) * 100);
+			if (!Number.isFinite(Number(vars.painfixset)) || vars.painfixset < 0 || vars.painfixset > 100) {
+				vars.painfixset = expectedPainSet;
+			} else {
+				vars.painfixset = Math.round(Number(vars.painfixset));
+			}
+
+			setIfBad("black_store_FIX_MIN", 11, 1, 99999, true);
+			setIfBad("black_store_FIX_MAX", 30, vars.black_store_FIX_MIN, 99999, true);
+			setIfBad("stall_cost_FIX", 1, 0.1, 100000, false);
+			setIfBad("dancetip_FIX", 1, 1, 100000, false);
+			setIfBad("brothel_basement_price_FIX", 1, 1, 100000, false);
+
+			setIfBad("milk_releasedFIX", 0, 0, 100000, true);
+			setIfBad("milk_releasedFIX_MIN", 0, 0, 100000, true);
+			setIfBad("milk_releasedFIX_MAX", 0, vars.milk_releasedFIX_MIN, 100000, true);
+
+			const defaultWardrobe = CE.getDefaultWardrobeSpace();
+			if (vars.bigest_wardrobe_fix === undefined || !Number.isFinite(Number(vars.bigest_wardrobe_fix))) {
+				vars.bigest_wardrobe_fix = sanitizeNum(vars.wardrobe && vars.wardrobe.space, defaultWardrobe, 20, 10000, true);
+			} else {
+				const clampedW = sanitizeNum(vars.bigest_wardrobe_fix, defaultWardrobe, 20, 10000, true);
+				if (clampedW !== vars.bigest_wardrobe_fix) {
+					vars.bigest_wardrobe_fix = clampedW;
+					fixed++;
+				}
+			}
+
+			if (vars.ce_last_spell_msg === undefined) vars.ce_last_spell_msg = "";
+			if (vars.ce_diag_msg === undefined) vars.ce_diag_msg = "";
+			if (vars.ce_tab === undefined) vars.ce_tab = "quick";
+
+			// 修复核心状态变量意外变为 NaN（防止旧版存档或错误言灵拖垮存档）
+			Object.keys(CORE_NUMERIC_DEFAULTS).forEach(k => {
+				if (k in vars && (typeof vars[k] !== "number" || !Number.isFinite(vars[k]))) {
+					vars[k] = CORE_NUMERIC_DEFAULTS[k];
+					fixed++;
+				}
+			});
+
+			// 清理无效的返回段落记录
+			if (vars.ce_wardrobe_return && (!passageExists(vars.ce_wardrobe_return) || vars.ce_wardrobe_return === "随身衣柜")) {
+				delete vars.ce_wardrobe_return;
+				fixed++;
+			}
+			if (vars.ce_orgy_return && (!vars.ce_orgy_return.passage || !passageExists(vars.ce_orgy_return.passage))) {
+				delete vars.ce_orgy_return;
+				fixed++;
+			}
+
+			return fixed;
+		},
+
+		ensureInit() {
+			CE.sanitizeVars();
+		},
+
+		/* 一键诊断与深度修复 */
+		repairAllVars() {
+			const vars = getV();
+			const fixed = CE.sanitizeVars();
+			if (vars) {
+				if (vars.bigest_wardrobe_swich === 1) {
+					CE.applyWardrobeSpace(vars.bigest_wardrobe_fix, vars.ce_wardrobe_all !== 0);
+				}
+				vars.ce_diag_msg = fixed > 0 ? `已扫描并修复 ${fixed} 项异常变量` : "所有扩展与核心变量状态正常，未发现异常";
+			}
+			return fixed;
+		},
+
+		resetExtendConfig() {
+			const vars = getV();
+			if (!vars) return;
+			vars.swich = 0;
+			vars.HP_AP_display_swich = 0;
+			vars.damage = 1;
+			vars.painfix = 1;
+			vars.painfixset = 0;
+			vars.black_storeswich = 0;
+			vars.black_store_FIX_MIN = 11;
+			vars.black_store_FIX_MAX = 30;
+			vars.stall_cost_FIX = 1;
+			vars.dance_reward_swich = 0;
+			vars.dancetip_FIX = 1;
+			vars.brothel_basement_swich = 0;
+			vars.brothel_basement_price_FIX = 1;
+			vars.study_hard = 0;
+			vars.milk_releasedswich = 0;
+			vars.milk_releasedFIX = 0;
+			vars.milk_releasedFIX_MIN = 0;
+			vars.milk_releasedFIX_MAX = 0;
+			vars.ce_fishing_easy = 0;
+			vars.ce_feat_bypass = 1;
+			CE.resetWardrobeSpace();
+			delete vars.ce_wardrobe_return;
+			delete vars.ce_orgy_return;
+			vars.ce_diag_msg = "已将作弊扩展全部开关恢复默认安全状态";
+		},
+
+		getPatchReport() {
+			const s = window.__CE_PATCH_SUMMARY || { ok: 0, total: 0, failed: [] };
+			return s;
+		},
+
+		/* 随身衣柜 / 原地开干 / 快捷传送 安全上下文保护 */
+		prepareWardrobeReturn() {
+			const vars = getV();
+			if (!vars) return;
+			const cur = vars.passage;
+			if (cur && cur !== "随身衣柜" && cur !== "Start" && cur !== "Start2" && passageExists(cur)) {
+				vars.ce_wardrobe_return = cur;
+			}
+		},
+
+		getSafeWardrobeExit() {
+			const vars = getV();
+			if (!vars) return "Bedroom";
+			const cands = [vars.ce_wardrobe_return, vars.safePassage, "Bedroom"];
+			for (let i = 0; i < cands.length; i++) {
+				const p = cands[i];
+				if (p && p !== "随身衣柜" && p !== "Start" && p !== "Start2" && passageExists(p)) {
+					return p;
+				}
+			}
+			return "Bedroom";
+		},
+
+		prepareOrgyReturn() {
+			const vars = getV();
+			if (!vars) return;
+			const cur = vars.passage;
+			if (
+				cur &&
+				cur !== "Temple Confess Self Sex" &&
+				cur !== "Temple Confess Self Sex Finish" &&
+				cur !== "Temple Confess Self End Alone" &&
+				cur !== "Start" &&
+				cur !== "Start2" &&
+				passageExists(cur)
+			) {
+				vars.ce_orgy_return = {
+					passage: cur,
+					location: vars.location,
+					outside: vars.outside,
+				};
+			}
+		},
+
+		restoreOrgyReturn() {
+			const vars = getV();
+			if (!vars || !vars.ce_orgy_return) return;
+			const ret = vars.ce_orgy_return;
+			if (ret.location !== undefined) vars.location = ret.location;
+			if (ret.outside !== undefined) vars.outside = ret.outside;
+			delete vars.ce_orgy_return;
+		},
+
+		safeTeleportCleanup() {
+			const vars = getV();
+			if (!vars) return;
+			if ((vars.bus === "clothingshop" || vars.bus === "baitShop") && vars.tryOn) {
+				vars.tryOn.autoReset = true;
+			}
 		},
 
 		/* 言灵执行器：支持 Twine 宏 (<<...>>) 以及 JS 表达式 ($var 自动映射到 V.var) */
@@ -91,10 +297,10 @@
 					const frag = document.createDocumentFragment();
 					new Wikifier(frag, code);
 					const text = (frag.textContent || "").trim();
+					CE.sanitizeVars();
 					if (vars) vars.ce_last_spell_msg = text ? "已执行: " + text : "言灵宏已执行";
 					return true;
 				}
-				// 将独立 $identifier 转为 V.identifier（保留字符串外常见写法）
 				const jsCode = code.replace(/(?<![\w.])\$([A-Za-z_]\w*)/g, "V.$1");
 				const fn = new Function("V", "T", "C", "Time", "Weather", "Skin", "Furniture", "setup", "State", jsCode);
 				const res = fn(
@@ -108,6 +314,7 @@
 					typeof setup !== "undefined" ? setup : {},
 					typeof State !== "undefined" ? State : {}
 				);
+				CE.sanitizeVars();
 				if (vars) vars.ce_last_spell_msg = res !== undefined ? "结果: " + String(res) : "JS言灵已执行";
 				return true;
 			} catch (err) {
@@ -190,7 +397,7 @@
 			v.kiss = true;
 		},
 
-		/* 衣柜容量设置（兼容 0.5.12 多地点衣柜 V.wardrobes） */
+		/* 衣柜容量设置（兼容 0.5.12 多地点衣柜 V.wardrobes，限幅防 1000+ 循环崩溃） */
 		getDefaultWardrobeSpace() {
 			try {
 				if (typeof Furniture !== "undefined" && typeof Furniture.get === "function") {
@@ -207,7 +414,7 @@
 		applyWardrobeSpace(space, allLocations) {
 			const vars = getV();
 			if (!vars) return;
-			const val = Math.max(20, Math.min(32768, Math.floor(Number(space) || 40)));
+			const val = sanitizeNum(space, 40, 20, 10000, true);
 			if (vars.wardrobe && typeof vars.wardrobe === "object") {
 				vars.wardrobe.space = val;
 			}
@@ -249,7 +456,6 @@
 			} catch (e) {
 				console.warn("[CheatExtend] Skin.tanningLayers fallback:", e);
 			}
-			// 回退直接操作 player.skin.layers
 			if (vars && vars.player && vars.player.skin && Array.isArray(vars.player.skin.layers)) {
 				vars.player.skin.layers.forEach(l => {
 					if (typeof l.value === "number") {
@@ -418,7 +624,7 @@
 			const vars = getV();
 			if (!vars) return;
 			vars.rentmoney = 0;
-			vars.baileydefeatedchain = (vars.baileydefeatedchain || 0);
+			vars.baileydefeatedchain = vars.baileydefeatedchain || 0;
 		},
 
 		delayBaileyRent(days) {
@@ -440,7 +646,7 @@
 		getNpcSelectMap() {
 			const vars = getV();
 			const map = {};
-			const list = (vars && Array.isArray(vars.NPCNameList)) ? vars.NPCNameList : Object.keys(NPC_CN_FALLBACK);
+			const list = vars && Array.isArray(vars.NPCNameList) ? vars.NPCNameList : Object.keys(NPC_CN_FALLBACK);
 			list.forEach(name => {
 				map[CE.npcLabel(name) + " (" + name + ")"] = name;
 			});
@@ -460,48 +666,110 @@
 
 	window.CE = CE;
 
-	/* Hook 钓鱼小游戏：开启轻松钓鱼模式后一拉必中、不断线、不疲劳 */
-	function installFishingHook() {
-		if (typeof window.fishingMinigameResolveTurn === "function" && !window.fishingMinigameResolveTurn._ceHooked) {
-			const orig = window.fishingMinigameResolveTurn;
-			const wrapped = function (playerAction) {
-				const vars = getV();
-				if (vars && vars.ce_fishing_easy === 1 && vars.fishingMinigame) {
-					vars.athleticsSuccess = 1;
-					vars.fishingMinigame.armFatigue = 0;
-					vars.fishingMinigame.lineTension = 0;
-					vars.fishingMinigame.fishEscapeTimer = Math.max(vars.fishingMinigame.fishEscapeTimer || 10, 10);
-					if (playerAction === "reel") {
-						vars.fishingMinigame.fishDistance = 0;
-						vars.fishingMinigame.fishAction = "idle";
-					}
-				}
-				const ret = orig.apply(this, arguments);
-				if (vars && vars.ce_fishing_easy === 1 && vars.fishingMinigame) {
-					vars.fishingMinigame.armFatigue = 0;
-					vars.fishingMinigame.lineTension = 0;
-					if (playerAction === "reel") {
-						vars.fishingMinigame.fishDistance = 0;
-					}
-				}
-				return ret;
-			};
-			wrapped._ceHooked = true;
-			window.fishingMinigameResolveTurn = wrapped;
+	/* Bug 防护 1：提高 SugarCube 循环上限，避免衣柜扩容超过 1000 件后爆红报错 */
+	function ensureSafeLoopLimit() {
+		try {
+			const cfg = typeof Config !== "undefined" ? Config : window.SugarCube && window.SugarCube.Config;
+			if (cfg && cfg.macros && typeof cfg.macros.maxLoopIterations === "number" && cfg.macros.maxLoopIterations < 25000) {
+				cfg.macros.maxLoopIterations = 25000;
+			}
+		} catch (e) {
+			console.warn("[CheatExtend] maxLoopIterations guard skipped:", e);
 		}
 	}
 
-	/* 每次切换段落时确保衣柜自定义容量不被家具更新重置，并安装钓鱼钩子 */
-	if (typeof jQuery !== "undefined") {
-		jQuery(document).on(":storyready", function () {
-			installFishingHook();
-		});
-		jQuery(document).on(":passagestart", function () {
-			installFishingHook();
-			const vars = getV();
-			if (vars && vars.bigest_wardrobe_swich === 1 && vars.bigest_wardrobe_fix > 0) {
-				CE.applyWardrobeSpace(vars.bigest_wardrobe_fix, vars.ce_wardrobe_all !== 0);
+	/* Bug 防护 2：Hook <<earnFeat>> 宏，避免开启 Debug 模式后悄悄吃掉玩家成就 */
+	function installFeatBypassHook() {
+		try {
+			const MacroRef = typeof Macro !== "undefined" ? Macro : window.SugarCube && window.SugarCube.Macro;
+			if (!MacroRef || typeof MacroRef.get !== "function") return;
+			const macro = MacroRef.get("earnFeat");
+			if (!macro || macro._ceHooked || typeof macro.handler !== "function") return;
+
+			const origHandler = macro.handler;
+			macro.handler = function () {
+				const vars = getV();
+				if (!vars || vars.ce_feat_bypass === 0) {
+					return origHandler.apply(this, arguments);
+				}
+				const backup = {
+					locked: vars.feats ? vars.feats.locked : undefined,
+					cheatsEnabled: vars.cheatsEnabled,
+					debug: vars.debug,
+					statFreeze: vars.statFreeze,
+				};
+				if (vars.feats) vars.feats.locked = false;
+				vars.cheatsEnabled = false;
+				vars.debug = 0;
+				vars.statFreeze = false;
+				try {
+					return origHandler.apply(this, arguments);
+				} finally {
+					if (vars.feats && backup.locked !== undefined) vars.feats.locked = backup.locked;
+					vars.cheatsEnabled = backup.cheatsEnabled;
+					vars.debug = backup.debug;
+					vars.statFreeze = backup.statFreeze;
+				}
+			};
+			macro._ceHooked = true;
+		} catch (e) {
+			console.warn("[CheatExtend] earnFeat hook error:", e);
+		}
+	}
+
+	/* Bug 防护 3：安全 Hook 钓鱼小游戏 */
+	function installFishingHook() {
+		try {
+			if (typeof window.fishingMinigameResolveTurn === "function" && !window.fishingMinigameResolveTurn._ceHooked) {
+				const orig = window.fishingMinigameResolveTurn;
+				const wrapped = function (playerAction) {
+					const vars = getV();
+					try {
+						if (vars && vars.ce_fishing_easy === 1 && vars.fishingMinigame) {
+							vars.athleticsSuccess = 1;
+							vars.fishingMinigame.armFatigue = 0;
+							vars.fishingMinigame.lineTension = 0;
+							vars.fishingMinigame.fishEscapeTimer = Math.max(vars.fishingMinigame.fishEscapeTimer || 10, 10);
+							if (playerAction === "reel") {
+								vars.fishingMinigame.fishDistance = 0;
+								vars.fishingMinigame.fishAction = "idle";
+							}
+						}
+						const ret = orig.apply(this, arguments);
+						if (vars && vars.ce_fishing_easy === 1 && vars.fishingMinigame) {
+							vars.fishingMinigame.armFatigue = 0;
+							vars.fishingMinigame.lineTension = 0;
+							if (playerAction === "reel") {
+								vars.fishingMinigame.fishDistance = 0;
+							}
+						}
+						return ret;
+					} catch (innerErr) {
+						console.error("[CheatExtend] fishingMinigame hook fallback:", innerErr);
+						return orig.apply(this, arguments);
+					}
+				};
+				wrapped._ceHooked = true;
+				window.fishingMinigameResolveTurn = wrapped;
 			}
-		});
+		} catch (e) {
+			console.warn("[CheatExtend] installFishingHook error:", e);
+		}
+	}
+
+	function runLifecycleGuards() {
+		ensureSafeLoopLimit();
+		installFeatBypassHook();
+		installFishingHook();
+		CE.sanitizeVars();
+		const vars = getV();
+		if (vars && vars.bigest_wardrobe_swich === 1 && vars.bigest_wardrobe_fix > 0) {
+			CE.applyWardrobeSpace(vars.bigest_wardrobe_fix, vars.ce_wardrobe_all !== 0);
+		}
+	}
+
+	if (typeof jQuery !== "undefined") {
+		jQuery(document).on(":storyready", runLifecycleGuards);
+		jQuery(document).on(":passagestart", runLifecycleGuards);
 	}
 })();

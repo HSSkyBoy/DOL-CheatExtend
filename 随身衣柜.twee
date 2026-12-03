@@ -1,11 +1,21 @@
 :: 随身衣柜 [exitCheckBypass]
 <<effects>>
+<<run CE.ensureInit()>>
 <<set $wardrobe_location to "wardrobe">>
 <<wardrobeSelection>>
 随身衣柜！PC体能6/6能带着一个衣柜满镇跑很合理吧！๑乛v乛๑
-<br><br>
-<<set _exit to $safePassage ? $safePassage : "Bedroom">>
-<<link [[返回|_exit]]>><<endcombat>><<clotheson>><</link>>
+<br>
+<<if $combat is 1>>
+	<span class="red">提示：当前正处于战斗中，从此处返回将强制结束当前战斗。</span>
+	<br>
+<</if>>
+<<if $tryOn?.ownedStored?.length gt 0>>
+	<span class="gold">提示：检测到商店试衣间状态，返回时会自动整理试穿缓存以防衣柜异常。</span>
+	<br>
+<</if>>
+<br>
+<<set _exit to CE.getSafeWardrobeExit()>>
+<<link [[返回|_exit]]>><<if $combat is 1>><<endcombat>><<clotheson>><</if>><<cleanupOnWardrobeExit>><<unset $ce_wardrobe_return>><</link>>
 <br><br>
 <div id="wardrobewear"><<wardrobewear>></div>
 <div id="wardrobeExits"><<wardrobeExits>></div>
