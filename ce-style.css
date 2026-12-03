@@ -1,0 +1,168 @@
+/* DOL 作弊扩展 2.0 样式（移动端优先优化） */
+.ce-subtabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 4px 0 10px 0;
+	padding: 6px;
+	border-radius: 8px;
+	background: rgba(0, 0, 0, 0.25);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ce-subtab {
+	flex: 1 1 auto;
+	text-align: center;
+}
+
+.ce-subtab a.link-internal {
+	display: block;
+	padding: 6px 10px;
+	min-height: 32px;
+	line-height: 20px;
+	border-radius: 6px;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background: rgba(255, 255, 255, 0.05);
+	color: #dce3f0;
+	font-size: 0.92em;
+	white-space: nowrap;
+}
+
+.ce-subtab.ce-active a.link-internal {
+	background: rgba(255, 215, 0, 0.18);
+	border-color: gold;
+	color: gold;
+	font-weight: bold;
+}
+
+.ce-section-desc {
+	font-size: 0.88em;
+	color: var(--grey, #aaa);
+	margin: 2px 0 6px 0;
+	line-height: 1.45;
+}
+
+.ce-btn-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 6px 0 8px 0;
+}
+
+.ce-btn-row a.link-internal {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 32px;
+	padding: 4px 10px;
+	border: 1px solid rgba(255, 255, 255, 0.22);
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.06);
+	line-height: 1.3;
+}
+
+.ce-btn-row a.link-internal:hover,
+.ce-btn-row a.link-internal:active {
+	background: rgba(255, 255, 255, 0.16);
+}
+
+.ce-group-label {
+	margin-top: 8px;
+	margin-bottom: 2px;
+	font-size: 0.86em;
+	color: #9ec5fe;
+	font-weight: bold;
+}
+
+.ce-sidebar-box {
+	margin-top: 8px;
+	padding: 7px 6px;
+	border: 1px solid rgba(255, 215, 0, 0.35);
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.28);
+	font-size: 0.86em;
+	line-height: 1.5;
+}
+
+.ce-sidebar-title {
+	color: gold;
+	font-weight: bold;
+	margin-bottom: 4px;
+	font-size: 0.92em;
+}
+
+.ce-sidebar-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 4px;
+}
+
+.ce-sidebar-grid a.link-internal {
+	flex: 1 1 44%;
+	text-align: center;
+	padding: 4px 4px;
+	border-radius: 4px;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background: rgba(255, 255, 255, 0.05);
+	font-size: 0.92em;
+}
+
+.ce-csd-bar {
+	display: inline-block;
+	margin: 2px 0;
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.3);
+	font-size: 0.92em;
+}
+
+.ce-input-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 6px 0;
+}
+
+.ce-input-row input[type="text"] {
+	min-width: 80px;
+	max-width: 160px;
+	flex: 1 1 90px;
+}
+
+.ce-code-box input[type="text"],
+.ce-code-box textarea {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	font-family: monospace;
+	min-height: 34px;
+}
+
+/* 移动端竖屏专属微调 */
+@media (max-width: 700px) {
+	.ce-subtabs {
+		gap: 4px;
+		padding: 5px;
+	}
+	.ce-subtab {
+		flex: 1 1 30%;
+	}
+	.ce-subtab a.link-internal {
+		padding: 6px 6px;
+		font-size: 0.88em;
+	}
+	.ce-btn-row {
+		gap: 5px;
+	}
+	.ce-btn-row a.link-internal {
+		min-height: 36px;
+		padding: 6px 10px;
+		font-size: 0.92em;
+	}
+	.ce-input-row input[type="text"] {
+		max-width: 100%;
+		min-height: 34px;
+	}
+}

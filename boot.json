@@ -1,0 +1,35 @@
+{
+  "name": "作弊扩展",
+  "version": "2.0.0",
+  "styleFileList": [
+    "ce-style.css"
+  ],
+  "scriptFileList_earlyload": [],
+  "scriptFileList_inject_early": [
+    "ce-patcher.js"
+  ],
+  "scriptFileList_preload": [],
+  "scriptFileList": [
+    "ce-runtime.js"
+  ],
+  "tweeFileList": [
+    "ce-widgets.twee",
+    "Bedroom Study.twee",
+    "随身衣柜.twee"
+  ],
+  "imgFileList": [],
+  "additionFile": [
+    "README.md"
+  ],
+  "addonPlugin": [],
+  "dependenceInfo": [
+    {
+      "modName": "ModLoader",
+      "version": ">=2.31.0"
+    },
+    {
+      "modName": "GameVersion",
+      "version": ">=0.5.0.0"
+    }
+  ]
+}
