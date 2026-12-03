@@ -1,6 +1,6 @@
 {
   "name": "作弊扩展",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "styleFileList": [
     "ce-style.css"
   ],
@@ -19,7 +19,8 @@
   ],
   "imgFileList": [],
   "additionFile": [
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "addonPlugin": [],
   "dependenceInfo": [
